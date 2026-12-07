@@ -6,6 +6,7 @@ const connectDB = require("./config/database");
 const app = express();
 
 app.use(express.json());
+app.use(express.static("client"));
 
 async function startServer() {
     await connectDB();
