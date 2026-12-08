@@ -27,6 +27,208 @@
                 <!-- data-tab makes it easier for JS to identify which tab was clicked -->
                 </button>
             </nav>
+
+            <!-- Context and info for Country specific tab-->
+            <section id="country-panel" class="tab-panel" role="tabpanel">
+                <!--Country selection dropdown and Country data-->
+                <div class="country-selection">
+                    <div class="control-group">
+                        <label for="country-select">Select a Country:</label>
+                        <select id="country-select" name="country">
+                            <option vlaue="">Loading countries...</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="period-select">Reporting Period:</label>
+                        <section id="country-period-select" name="period">
+                            <option value="3m">Last 3 Months</option>
+                            <option value="6m">Last 6 Months</option>
+                            <option value="1y">Last Year</option>
+                            <option value="all">All available data</option>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Country meta data -->
+                <div class="country-meta" id="country-meta">
+                    <span class="country-flag" id="country-flag" aria-hidden="true">FLAG</span>
+                    <span class="meta-badge" id="country-region">Region</span>
+                </div>
+
+                <!-- The KPI cards-->
+                <div class="kpi-grid">
+                    <article class="kpi-card">
+                        <h2>Active Conflicts</h2>
+                        
+                    </article>
+                    <article class="kpi-card">
+                        <h2>Recorded Incidents</h2>
+                        
+                    </article>
+                    <article class="kpi-card">
+                        <h2>People Displaced</h2>
+                        
+                    </article>
+                    <article class="kpi-card">
+                        <h2>People in Need</h2>
+                        
+                    </article>
+                </div>
+
+                <!-- 1C & 1D Charts -->
+                <div class="charts-grid">
+                    <article class="card chart-card">
+                        <h2>Conflict activity over time</h2>
+                        <div class="chart-wrapper">
+                            <canvas id="country-activity-chart"></canvas>
+                        </div>
+                    </article>
+                    <article class="card chart-card">
+                        <h2>Violence categories</h2>
+                        <div class="chart-wrapper">
+                            <canvas id="country-activity-chart"></canvas>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- Context and info for Global overview tab-->
+            <section id="global-panel" class="tab-panel" role="tabpanel">
+                <div class="kpi-grid">
+                    <article class="kpi-card">
+                        <h2>Active Conflicts</h2>
+
+                    </article>
+                    <article class="kpi-card">
+                        <h2>Recorded Incidents</h2>
+                        
+                    </article>
+                    <article class="kpi-card">
+                        <h2>People Displaced</h2>
+                        
+                    </article>
+                    <article class="kpi-card">
+                        <h2>People in Need</h2>
+                        
+                    </article>
+                </div>
+            </section>
+            <!-- Context and info for Events and incidents tab-->
+            <section id="country-panel" class="tab-panel" role="tabpanel">
+                <form class="card filter-bar" id="events-filter-form">
+                    <div class="filter-grid">
+                        <div class="control-group">
+                            <label for="filter-keyword">Keyword</label>
+                                <input type="search" id="filter-keyword" name="q" placeholder="Search location or description..."/>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="filter-region">Region</label>
+                            <select id="filter-region" name="region">
+                                <option value="">All regions</option>
+                                <option value="Africa">Africa</option>
+                                <option value="Europe">Europe</option>
+                                <option value="Middle East">Middle East</option>
+                                <option value="Asia">Asia</option>
+                                <option value="Americas">Americas</option>
+                            </select>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="filter-country">Country</label>
+                            <select id="filter-country" name="country">
+                                <option value="">All countries</option>
+                            </select>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="filter-category">Event category</label>
+                            <select id="filter-category" name="category">
+                                <option value="">All categories</option>
+                                <option value="Battles">Battles</option>
+                                <option value="Explosions and remote violence">Explosions and remote violence</option>
+                                <option value="Violence against civilians">Violence against civilians</option>
+                                <option value="Other events">Other events</option>
+                            </select>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="filter-date-from">From date</label>
+                            <input type="date" id="filter-date-from" name="from" />
+                        </div>
+
+                        <div class="control-group">
+                            <label for="filter-date-to">To date</label>
+                            <input type="date" id="filter-date-to" name="to" />
+                        </div>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button type="submit" class="btn-primary">Apply filters</button>
+                        <button type="reset" class="btn-secondary" id="filter-reset-btn">Reset</button>
+                    </div>
+                </form>
+                <div class="events-layout">
+                    <article class="card table-card">
+                        <h2>Incident records</h2>
+                        <div class="events-table">
+                            <table class="records-table">
+                                <thead>
+                                    <tr>
+                                    <th>Date</th>
+                                    <th>Country</th>
+                                    <th>Location</th>
+                                    <th>Event Type</th>
+                                    <th>Description</th>
+                                    <th>Fatalities</th>
+                                    <th>Source</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="incidents-tbody">
+                                    <tr>
+                                    <td colspan="7" class="empty-state">No records loaded yet.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+                    <aside class="card detail-panel" id="incident-detail-panel" aria-live="polite">
+                        <h2>Incident details</h2>
+                        <p class="detail-placeholder" id="detail-placeholder">
+                         Select a record from the table to view full details.
+                        </p>
+                        <dl class="detail-list" id="detail-content" hidden>
+                            <div>
+                                <dt>Incident date</dt>
+                                <dd id="detail-date">—</dd>
+                            </div>
+                            <div>
+                                <dt>Location</dt>
+                                <dd id="detail-location">—</dd>
+                            </div>
+                            <div>
+                                <dt>Event category</dt>
+                                <dd id="detail-category">—</dd>
+                            </div>
+                            <div>
+                                <dt>Fatalities</dt>
+                                <dd id="detail-fatalities">—</dd>
+                            </div>
+                            <div>
+                                <dt>Original data source</dt>
+                                <dd id="detail-source">—</dd>
+                            </div>
+                            <div>
+                                <dt>Full description</dt>
+                                <dd id="detail-description">—</dd>
+                            </div>
+                        </dl>
+                    </aside>
+                </div>
+            </section>
+
+        
         </div>
+        <script src="dashboard.js"></script>
     </body>
 </html>
