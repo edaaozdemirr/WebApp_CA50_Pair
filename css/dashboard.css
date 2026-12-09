@@ -246,5 +246,13 @@ h1, h2, p{
 .records-table tbody tr.selected{
     background-color:#fff3d6;
 }*/
-
-
+.detail-placeholder{
+    color:var(--text-muted);
+    text-align:center;
+}
+.detail-list{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+/* ----- RESPONSIVE STYLING ---- */
