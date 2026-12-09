@@ -5,10 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Global Conflict and Humanitarian Dashboard</title>
         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-        <link rel="stylesheet" href="dashboard.css">
+        <link rel="stylesheet" href="../css/dashboard.css">
     </head>
     <body>
-        <div class="dasboard-container">
+        <div class="dashboard-container">
             <header class="dashboard-header">
                 <h1>Intelligence Dashboard</h1>
                 <p class="dashboard-sub">Global Conflict and Humanitarian Dashboard</p>
@@ -29,30 +29,30 @@
             </nav>
 
             <!-- Context and info for Country specific tab-->
-            <section id="country-panel" class="tab-panel" role="tabpanel">
+            <section class="tab-panel" role="tabpanel">
                 <!--Country selection dropdown and Country data-->
                 <div class="country-selection">
                     <div class="control-group">
                         <label for="country-select">Select a Country:</label>
                         <select id="country-select" name="country">
-                            <option vlaue="">Loading countries...</option>
+                            <option value="">Loading countries...</option>
                         </select>
                     </div>
                     <div class="control-group">
-                        <label for="period-select">Reporting Period:</label>
-                        <section id="country-period-select" name="period">
+                        <label for="country-period-select">Reporting Period:</label>
+                        <select id="country-period-select" name="period">
                             <option value="3m">Last 3 Months</option>
                             <option value="6m">Last 6 Months</option>
                             <option value="1y">Last Year</option>
                             <option value="all">All available data</option>
-                        </section>
+                        </select>
                     </div>
                 </div>
 
                 <!-- Country meta data -->
-                <div class="country-meta" id="country-meta">
-                    <span class="country-flag" id="country-flag" aria-hidden="true">FLAG</span>
-                    <span class="meta-badge" id="country-region">Region</span>
+                <div class="country-meta">
+                    <span class="country-flag" aria-hidden="true">FLAG</span>
+                    <span class="meta-badge">Region</span>
                 </div>
 
                 <!-- The KPI cards-->
@@ -86,7 +86,7 @@
                     <article class="card chart-card">
                         <h2>Violence categories</h2>
                         <div class="chart-wrapper">
-                            <canvas id="country-activity-chart"></canvas>
+                            <canvas id="country-violence-chart"></canvas>
                         </div>
                     </article>
                 </div>
@@ -114,7 +114,7 @@
                 </div>
             </section>
             <!-- Context and info for Events and incidents tab-->
-            <section id="country-panel" class="tab-panel" role="tabpanel">
+            <section id="events-panel" class="tab-panel" role="tabpanel">
                 <form class="card filter-bar" id="events-filter-form">
                     <div class="filter-grid">
                         <div class="control-group">
