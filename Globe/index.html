@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="style.css">
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://esm.sh/three@0.170.0"
+      }
+    }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/globe.gl"></script>
+    <script type="module" src="script.js"></script>
+</head>
+
+<body>
+
+    <body>
+
+        <!-- Website branding -->
+        <div id="brand">
+            <div class="brand-icon">🌍</div>
+            <div class="brand-text">
+                <h2>WORLDWATCH</h2>
+                <span>GLOBAL INTELLIGENCE</span>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <ul id="navbar">
+            <li><a href="#">Explore</a></li>
+            <li><a href="#">Analytics</a></li>
+            <li><a href="#">Solutions</a></li>
+        </ul>
+
+        <!-- Main globe -->
+        <div id="globeViz"></div>
+
+        <!-- Left overview panel -->
+        <div id="leftPanel">
+            <h3>HUMANITARIAN OVERVIEW</h3>
+            <div class="panel-divider"></div>
+
+            <div class="info-item">
+                <span>Refugees hosted</span>
+                <strong id="refugeesHosted">--</strong>
+            </div>
+
+            <div class="info-item">
+                <span>Refugees originating</span>
+                <strong id="refugeesOriginating">--</strong>
+            </div>
+
+            <div class="info-item">
+                <span>Internally displaced</span>
+                <strong id="internallyDisplaced">--</strong>
+            </div>
+
+            <div class="info-item">
+                <span>Asylum seekers</span>
+                <strong id="asylumSeekers">--</strong>
+            </div>
+
+            <div class="panel-divider"></div>
+            <p>Reporting year: 2026</p>
+        </div>
+
+        <!-- Right country panel -->
+        <div id="countryInfo">
+            <h3>COUNTRY PROFILE</h3>
+            <div class="panel-divider"></div>
+
+            <h2>Select a country</h2>
+            <p>Click on a country on the globe to explore its information.</p>
+
+            <div class="info-item">
+                <span>Capital</span>
+                <strong>--</strong>
+            </div>
+
+            <div class="info-item">
+                <span>Population</span>
+                <strong>--</strong>
+            </div>
+
+            <div class="info-item">
+                <span>Conflict activity</span>
+                <strong>--</strong>
+            </div>
+        </div>
+
+        <div id="time"></div>
+
+    </body>
+
+    <div id="time"></div>
+</body>
+
+</html>
