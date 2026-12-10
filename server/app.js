@@ -9,7 +9,7 @@ const countryRoutes = require("../routes/countryRoutes");
 const conflictRoutes = require("../routes/conflictRoutes");
 const incidentRoutes = require("../routes/incidentRoutes");
 const analyticsRoutes = require("../routes/analyticsRoutes");
-const proposalRoutes = require("../routes/proposalRoutes");
+const overviewRoutes = require("../routes/overviewRoutes");
 
 const app = express();
 const clientDir = path.join(__dirname, "../client");
@@ -37,7 +37,7 @@ app.use("/api/countries", countryRoutes);
 app.use("/api/conflicts", conflictRoutes);
 app.use("/api/incidents", incidentRoutes);
 app.use("/api/analytics", analyticsRoutes);
-app.use("/api/proposals", proposalRoutes);
+app.use("/api/overview", overviewRoutes);
 
 async function startServer() {
     await connectDB();
