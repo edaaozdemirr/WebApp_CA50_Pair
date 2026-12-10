@@ -33,6 +33,23 @@ function getPeriodSelect(){
     return document.getElementById("country-period-select");
 }
 
+//Function to display the KPI country dropdowns
+function getCountryKpiElements(){
+    return{
+        activeConflicts:
+            document.getElementById("kpi-active-conflicts")||
+            document.getElementById("acyive-conflicts-value"),
+        recordedIncidents:
+            document.getElementById("kpi-recorded-incidents")||
+            document.getElementById("recorded-incidents-value"),
+        peopleDisplaced:
+            document.getElementById("kpi-people-displaced")||
+            document.getElementById("people-displaced-value"),
+        peopleInNeed:
+        document.getElementById("kpi-people-in-need")||
+        document.getElementById("people-in-need-value")
+    };
+}
 // === TAB SWITCHING === 
 function setActiveTab(tabName, {syncUrl = true} = {}){
     const validTabs = ["country", "global", "events"];
@@ -87,7 +104,7 @@ function renderCountryMetaData(countryObj){
         return;
     }
     if(flagEl)flagEl.textContent = countryObj.flag || "FLAG";
-    if(nameEl)nameEl.textContent = countryObj.name || "-";
+    if(nameEl)nameEl.textContent = countryObj.countryName || dashboardState.selectedCountry || "-";
     if(regionEl){
         regionEl.textContent = countryObj.region
         ? `Region: ${countryObj.region}`
@@ -99,18 +116,21 @@ function renderCountryMetaData(countryObj){
         :"Status: -";
     }
 }
-function setselectedCountry(countryValue, {syncUrl = true}={}){
+function setSelectedCountry(countryValue, {syncUrl = true}={}){
     dashboardState.selectedCountry = countryValue || "";
 
     const selectEl = getCountrySelect();
     if(selectEl && selectEl.value !== dashboardState.selectedCountry){
         selectEl.value = dashboardState.selectedCountry;
     }
-    const matchedCountry = dashboardState.countries.find(
-        (c) =>
-            c.name === dashboardState.selectedCountry ||
-            c.code === dashboardState.SelectedCountry
-    );
+    const matchedCountry = dashboardState.countries.find((c) =>{
+            const cName = c.countryName;
+            const cCode = c.countryCode
+            return(
+                cName === dashboardState.selectedCountry ||
+                cCode === dashboardState.selectedCountry
+            );
+    });
 
     renderCountryMetaData(matchedCountry || null);
 
@@ -169,9 +189,11 @@ function populatedCountryDropdown(countriesList){
     selectEl.appendChild(placeholder);
 
     dashboardState.countries.forEach((country) =>{
+        const label = country.countryName || country.name;
+        if(!label) return
         const option = document.createElement("option");
-        option.value = country.name;
-        option.textContent = country.name;
+        option.value = label
+        option.textContent = label
         selectEl.appendChild(option);
     });
 
@@ -179,7 +201,8 @@ function populatedCountryDropdown(countriesList){
     if(dashboardState.selectedCountry){
         setSelectedCountry(dashboardState.selectedCountry, {syncUrl:false});
     }else if (dashboardState.countries.length > 0){
-        setSelectedCountry(dashboardState.countries[0].name,{syncUrl: false});
+        const firstLabel = dashboardState.countries[0].countryName || dashboardState.countries[0].name
+        setSelectedCountry(firstLabel,{syncUrl: false});
     }
 }
 
@@ -198,6 +221,9 @@ function initCountrySelection(){
         const periodEl = getPeriodSelect();
         if(periodEl) periodEl.value = periodFromUrl;
     }
+    if (tabFromUrl) {
+        setActiveTab(tabFromUrl, { syncUrl: false });
+    }
     const selectEl = getCountrySelect();
     if(selectEl){
         selectEl.addEventListener("change",(event) => {
@@ -211,14 +237,92 @@ function initCountrySelection(){
         });
     }      
 }    
+// Fecthing dropdown countries and KPIs from MongoDB
+function formatKpiNumber(value){
+    const num = Number(value);
+    return Number.isFinite(num) ? num.toLocaleString(): "-";
+
+}
+function renderCountryKpis(kpis = {}){
+    const els = getCountryKpiElements();
+    if(els.activeConflicts){
+        els.activeConflicts.textContent = formatKpiNumber(kpis.activeConflicts);
+
+    }
+    if(els.recordedIncidents){
+        els.recordedIncidents.textContent = formatKpiNumber(kpis.recordedIncidents);
+    }
+     if(els.peopleDisplaced){
+        els.peopleDisplaced.textContent = formatKpiNumber(kpis.peopleDisplaced);
+    }
+     if(els.peopleInNeed){
+        els.peopleInNeed.textContent = formatKpiNumber(kpis.peopleInNeed);
+    }
+}
+async function fetchCountriesList(){
+    try{
+        const res = await fetch("/api/countries");
+        if(!res.ok){
+            throw new Error(`HTTP ${res.status} loading /api/countries`);
+        }
+        const data = await res.json();
+        populatedCountryDropdown(data);
+    }catch(err){
+        console.error("Failed to fetch countries:", err);
+        populatedCountryDropdown([]);
+    }
+}
+async function fetchCountryIntelligence(country, period){
+    if(!country){
+        renderCountryKpis({
+            activeConflicts: "-",
+            recordedIncidents: "-",
+            peopleDisplaced: "-",
+            peopleInNeed: "-"
+        });
+        return;
+    }try{
+        const params = new URLSearchParams({
+            country,
+            period: period || dashboardState.reportingPeriod || "12m"
+        });
+        const res = await fetch(`/api/analytics/country?${params.toString()}`);
+        if(!res.ok){
+            throw new Error(`HTTP ${res.status} loading /api/analytics/country`);
+        }
+        const payload = await res.json();
+
+        if(payload.country){
+            renderCountryMetaData(payload.country);
+        }
+        renderCountryKpis(payload.kpis || {});
+    }catch(err){
+        console.error("Failed to fetch country analytics", err);
+    }
+}
+function initDataSync(){
+    const refreshCurrentCountry = () => {
+        fetchCountryIntelligence(
+            dashboardState.selectedCountry,
+            dashboardState.reportingPeriod
+        );
+    };
+    document.addEventListener("dashboard:countryChange", refreshCurrentCountry);
+    document.addEventListener("dashboard:periodChange", refreshCurrentCountry);
+
+    fetchCountriesList();
+}
 document.addEventListener("DOMContentLoaded",() =>{
     initTabSwitching();
     initCountrySelection();
+    initDataSync();
 });
 window.InteliigenceDashboard ={
     state:dashboardState,
     setActiveTab,
     setSelectedCountry,
     setReportingPeriod,
-    populatedCountryDropdown
+    populatedCountryDropdown,
+    fetchCountriesList,
+    fetchCountryIntelligence
 };
