@@ -1,6 +1,7 @@
 require("dotenv").config();
 
 const express = require("express");
+const cors = require("cors");
 const path = require("path");
 const connectDB = require("./config/database");
 
@@ -12,12 +13,15 @@ const proposalRoutes = require("../routes/proposalRoutes");
 
 const app = express();
 
+app.use(cors());
 app.use(express.json());
+
+// Serve frontend files
 app.use(express.static(path.join(__dirname, "../client")));
 app.use("/css", express.static(path.join(__dirname, "../css")));
 app.use("/js", express.static(path.join(__dirname, "../js")));
 
-// Existing & Page 2 API routes
+// API routes
 app.use("/api/countries", countryRoutes);
 app.use("/api/conflicts", conflictRoutes);
 app.use("/api/incidents", incidentRoutes);
