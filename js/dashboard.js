@@ -331,7 +331,7 @@ function renderCountryCharts(monthlyTrend =[], categories =[]){
     //1. Conflict activity over time card
     if(activityCanvas){
         if(activityChartInstance){
-            activityChartInstance.destryo();
+            activityChartInstance.destroy();
             activityChartInstance = null;
         }
 
@@ -358,7 +358,7 @@ function renderCountryCharts(monthlyTrend =[], categories =[]){
             },
             options: {
                 responsive:true,
-                maintainAspectRation:false,
+                maintainAspectRatio:false,
                 plugins:{
                     legend:{display:true}
                 },
@@ -401,7 +401,7 @@ function renderCountryCharts(monthlyTrend =[], categories =[]){
             },
             options:{
                 responsive:true,
-                maintainAspectRation:false,
+                maintainAspectRatio:false,
                 plugins:{
                     legend:{display:false}
                 },

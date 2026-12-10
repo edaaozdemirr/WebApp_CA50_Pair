@@ -87,10 +87,10 @@ router.get("/country", async (req, res) => {
 
     const conflictsCol = getCollection("conflicts");
     const incidentsCol = getCollection("incidents");
-    const humanitarianCol = getCollection("humanitarian");
+    const humanitarianCol = getCollection("humanitarianIndicators");
 
     // 2. Query conflicts, incidents (projected fields only for speed), and latest humanitarian period
-    const [conflictDocs, allIncidents, latestHumDoc] = await Promise.all([
+    const [conflictDocs, allIncidents, latestHumList] = await Promise.all([
       conflictsCol
         .find(conflictFilter, { projection: { conflict_id: 1 } })
         .toArray()
@@ -106,9 +106,10 @@ router.get("/country", async (req, res) => {
         .toArray()
         .catch(() => []),
       humanitarianCol
-        .findOne(countryFilter, { sort: { time_period: -1 } })
-        .catch(() => null)
+        .find(countryFilter).sort({ time_period: -1 }).limit(1).toArray()
+        .catch(() => [])
     ]);
+    const latestHumDoc = latestHumList[0] || null;
 
     // Deduplicate UCDP conflict-year rows by conflict_id
     const uniqueConflictIds = new Set(
