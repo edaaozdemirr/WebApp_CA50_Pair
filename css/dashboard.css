@@ -68,8 +68,9 @@ h1, h2, p{
 .tab-nav button:hover{
     background-color:var(--bg-subtle);
 }
-.tab-panel[hidden]{
-    display:none;
+.tab-panel[hidden],
+.tab-panel:not(.active) {
+    display: none !important;
 }
 
 /* ---- CARDS AND THE FROM DESIGN ---- */
