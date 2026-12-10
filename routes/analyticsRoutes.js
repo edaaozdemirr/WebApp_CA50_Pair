@@ -12,6 +12,31 @@ function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const UCDP_VIOLENCE_LABELS = {
+  1: "State-based conflict",
+  2: "Non-state conflict",
+  3: "One-sided violence"
+};
+
+function getPeriodCutoff(latestDateStr, period) {
+  if (!latestDateStr || period === "all") return null;
+
+  const anchor = new Date(latestDateStr);
+  if (Number.isNaN(anchor.getTime())) return null;
+
+  const monthsBack =
+    period === "3m" ? 3 :
+    period === "6m" ? 6 :
+    period === "1y" || period === "12m" ? 12 :
+    null;
+
+  if (!monthsBack) return null;
+
+  const cutoff = new Date(anchor);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - monthsBack);
+  return cutoff;
+}
+
 // GET /api/analytics/country?country=Sudan&period=12m
 router.get("/country", async (req, res) => {
   try {
@@ -34,11 +59,11 @@ router.get("/country", async (req, res) => {
     const countryName = countryDoc?.countryName || countryDoc?.name || countryParam;
     const countryCode = countryDoc?.countryCode || countryDoc?.code || "";
 
-    // Filter for incidents & humanitarian collections
+    // Filter for UCDP GED incidents & UNHCR humanitarian records
     const countryFilter = {
       $or: [
-        { countryName },
         { country: countryName },
+        { countryName },
         { ref_area_adm0_label: countryName },
         ...(countryCode
           ? [
@@ -50,7 +75,7 @@ router.get("/country", async (req, res) => {
       ]
     };
 
-    // Filter specifically for UCDP conflicts (matches territory_name or location)
+    // Filter for UCDP Armed Conflicts (matches territory_name or location)
     const escapedName = escapeRegex(countryName);
     const nameRegex = new RegExp(`(^|[,\\s(])${escapedName}($|[,\\s)])`, "i");
     const conflictFilter = {
@@ -60,14 +85,26 @@ router.get("/country", async (req, res) => {
       ]
     };
 
-    // 2. Query conflicts, incidents, and humanitarian collections in parallel
     const conflictsCol = getCollection("conflicts");
     const incidentsCol = getCollection("incidents");
     const humanitarianCol = getCollection("humanitarian");
 
-    const [conflictDocs, incidents, latestHumDoc] = await Promise.all([
-      conflictsCol.find(conflictFilter).toArray().catch(() => []),
-      incidentsCol.find(countryFilter).toArray().catch(() => []),
+    // 2. Query conflicts, incidents (projected fields only for speed), and latest humanitarian period
+    const [conflictDocs, allIncidents, latestHumDoc] = await Promise.all([
+      conflictsCol
+        .find(conflictFilter, { projection: { conflict_id: 1 } })
+        .toArray()
+        .catch(() => []),
+      incidentsCol
+        .find(countryFilter, {
+          projection: {
+            date_start: 1,
+            type_of_violence: 1,
+            region: 1
+          }
+        })
+        .toArray()
+        .catch(() => []),
       humanitarianCol
         .findOne(countryFilter, { sort: { time_period: -1 } })
         .catch(() => null)
@@ -79,11 +116,57 @@ router.get("/country", async (req, res) => {
     );
     const activeConflicts = uniqueConflictIds.size;
 
-    // 3. Aggregate UNHCR humanitarian numbers for the latest time_period
+    // 3. Apply reporting period window anchored to the country's latest incident date
+    let latestIncidentDate = "";
+    let regionFromInc = "";
+
+    for (const inc of allIncidents) {
+      if (!regionFromInc && inc.region) regionFromInc = inc.region;
+      const d = String(inc.date_start || "");
+      if (d && d > latestIncidentDate) {
+        latestIncidentDate = d;
+      }
+    }
+
+    const cutoffDate = getPeriodCutoff(latestIncidentDate, period);
+    const filteredIncidents = cutoffDate
+      ? allIncidents.filter((inc) => {
+          const d = new Date(inc.date_start);
+          return !Number.isNaN(d.getTime()) && d >= cutoffDate;
+        })
+      : allIncidents;
+
+    // 4. Build monthlyTrend (from date_start) & categories (from type_of_violence)
+    const monthCounts = new Map();
+    const categoryCounts = new Map();
+
+    for (const inc of filteredIncidents) {
+      const code = Number(inc.type_of_violence);
+      const catLabel =
+        UCDP_VIOLENCE_LABELS[code] ||
+        (inc.type_of_violence != null ? `Type ${inc.type_of_violence}` : "Uncategorized");
+      categoryCounts.set(catLabel, (categoryCounts.get(catLabel) || 0) + 1);
+
+      const rawDate = String(inc.date_start || "");
+      if (/^\d{4}-\d{2}/.test(rawDate)) {
+        const monthKey = rawDate.slice(0, 7); // "YYYY-MM"
+        monthCounts.set(monthKey, (monthCounts.get(monthKey) || 0) + 1);
+      }
+    }
+
+    const monthlyTrend = Array.from(monthCounts.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([month, count]) => ({ month, count }));
+
+    const categories = Array.from(categoryCounts.entries())
+      .sort(([, a], [, b]) => b - a)
+      .map(([category, count]) => ({ category, count }));
+
+    // 5. Aggregate UNHCR humanitarian numbers for the latest time_period
     let internallyDisplaced = 0;
     let refugees = 0;
     let peopleInNeed = 0;
-    let regionFromHum = latestHumDoc?.ref_area_region_unhcr_label || "";
+    const regionFromHum = latestHumDoc?.ref_area_region_unhcr_label || "";
 
     if (latestHumDoc?.time_period) {
       const humRows = await humanitarianCol
@@ -111,54 +194,19 @@ router.get("/country", async (req, res) => {
       }
     }
 
-    // 4. Build monthlyTrend and categories from incidents
-    const monthCounts = new Map();
-    const categoryCounts = new Map();
-
-    for (const inc of incidents) {
-      const rawCat =
-        inc.event_type ||
-        inc.category ||
-        inc.sub_event_type ||
-        "Uncategorized";
-      categoryCounts.set(rawCat, (categoryCounts.get(rawCat) || 0) + 1);
-
-      const rawDate = inc.event_date || inc.date || inc.time_period || "";
-      const parsedDate = new Date(rawDate);
-      let monthKey = "";
-
-      if (!Number.isNaN(parsedDate.getTime()) && rawDate) {
-        monthKey = parsedDate.toISOString().slice(0, 7);
-      } else if (typeof rawDate === "string" && /^\d{4}-\d{2}/.test(rawDate)) {
-        monthKey = rawDate.slice(0, 7);
-      }
-
-      if (monthKey) {
-        monthCounts.set(monthKey, (monthCounts.get(monthKey) || 0) + 1);
-      }
-    }
-
-    const monthlyTrend = Array.from(monthCounts.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([month, count]) => ({ month, count }));
-
-    const categories = Array.from(categoryCounts.entries())
-      .sort(([, a], [, b]) => b - a)
-      .map(([category, count]) => ({ category, count }));
-
     return res.json({
       period,
       country: {
         name: countryName,
         code: countryCode,
-        region: countryDoc?.region || regionFromHum || "",
+        region: countryDoc?.region || regionFromHum || regionFromInc || "",
         conflictStatus:
           countryDoc?.conflictStatus ||
           (activeConflicts > 0 ? "Active / Historical Conflict" : "No Recorded Conflicts")
       },
       kpis: {
         activeConflicts,
-        recordedIncidents: incidents.length,
+        recordedIncidents: filteredIncidents.length,
         peopleDisplaced: internallyDisplaced + refugees,
         peopleInNeed
       },

@@ -272,34 +272,38 @@ async function fetchCountriesList(){
         populatedCountryDropdown([]);
     }
 }
-async function fetchCountryIntelligence(country, period){
-    if(!country){
+async function fetchCountryIntelligence(country, period) {
+    if (!country) {
         renderCountryKpis({
             activeConflicts: "-",
             recordedIncidents: "-",
             peopleDisplaced: "-",
             peopleInNeed: "-"
         });
+        renderCountryCharts([], []);
         return;
-    }try{
+    }
+
+    try {
         const params = new URLSearchParams({
             country,
             period: period || dashboardState.reportingPeriod || "12m"
         });
         const res = await fetch(`/api/analytics/country?${params.toString()}`);
-        if(!res.ok){
+        if (!res.ok) {
             throw new Error(`HTTP ${res.status} loading /api/analytics/country`);
         }
         const payload = await res.json();
 
-        if(payload.country){
+        if (payload.country) {
             renderCountryMetaData(payload.country);
         }
         renderCountryKpis(payload.kpis || {});
-    }catch(err){
+        renderCountryCharts(payload.monthlyTrend || [], payload.categories || []);
+    } catch (err) {
         console.error("Failed to fetch country analytics", err);
+        renderCountryCharts([], []);
     }
-    renderCountryCharts(payload.monthlyTrend || [], payload.categories || [])
 }
 function initDataSync(){
     const refreshCurrentCountry = () => {
@@ -399,7 +403,7 @@ function renderCountryCharts(monthlyTrend =[], categories =[]){
                 responsive:true,
                 maintainAspectRation:false,
                 plugins:{
-                    legend:{display:flase}
+                    legend:{display:false}
                 },
                 scales:{
                     y:{beginAtZero:true}
