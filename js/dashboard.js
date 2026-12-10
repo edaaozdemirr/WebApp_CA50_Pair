@@ -299,6 +299,7 @@ async function fetchCountryIntelligence(country, period){
     }catch(err){
         console.error("Failed to fetch country analytics", err);
     }
+    renderCountryCharts(payload.monthlyTrend || [], payload.categories || [])
 }
 function initDataSync(){
     const refreshCurrentCountry = () => {
@@ -311,6 +312,101 @@ function initDataSync(){
     document.addEventListener("dashboard:periodChange", refreshCurrentCountry);
 
     fetchCountriesList();
+}
+
+//The two charts in the country tab
+let activityChartInstance = null;
+let violenceChartInstance = null;
+
+function renderCountryCharts(monthlyTrend =[], categories =[]){
+    if(typeof Chart === "undefined") return;
+
+    const activityCanvas = document.getElementById("country-activity-chart");
+    const violenceCanvas = document.getElementById("country-violence-chart");
+
+    //1. Conflict activity over time card
+    if(activityCanvas){
+        if(activityChartInstance){
+            activityChartInstance.destryo();
+            activityChartInstance = null;
+        }
+
+        const trendLabels = monthlyTrend.map(
+            (item, idx) => item.month || item.period || item.label || `#${idx + 1}`
+        );
+        const trendValues = monthlyTrend.map(
+            (item) => Number(item.count ?? item.incidents ?? item.value ?? 0)
+        );
+        
+        activityChartInstance = new Chart(activityCanvas.getContext("2d"),{
+            type: "line",
+            data:{
+                labels:trendLabels,
+                datasets: [{
+                    label:"Recorded Incidents",
+                    data:trendValues,
+                    borderColor:"#2563eb",
+                    backgroundColor:"rgba(37, 99, 235, 0.15)",
+                    tension:0.3,
+                    fill:true
+                }
+                ]
+            },
+            options: {
+                responsive:true,
+                maintainAspectRation:false,
+                plugins:{
+                    legend:{display:true}
+                },
+                scales:{
+                    y:{beginAtZero:true}
+                }
+            }
+        });
+    }
+    //2. The violence categories chart
+    if (violenceCanvas){
+        if(violenceChartInstance){
+            violenceChartInstance.destroy();
+            violenceChartInstance = null;
+        }
+        const categoryLabels = categories.map(
+            (item, idx) => item.category || item.name || item.name || item.label || `Category ${idx + 1}`
+        );
+        const categoryValues = categories.map(
+            (item) => Number(item.count ?? item.value ?? 0)
+        );
+
+        violenceChartInstance = new Chart(violenceCanvas.getContext("2d"),{
+            type:"bar",
+            data:{
+                labels:categoryLabels,
+                datasets:[{
+                    label:"Incidents by Category",
+                    data:categoryValues,
+                    backgroundColor:[
+                        "#dc2626",
+                        "#ea580c",
+                        "#d97706",
+                        "#4f46e5",
+                        "#0d9488"
+
+                    ]
+                }]
+
+            },
+            options:{
+                responsive:true,
+                maintainAspectRation:false,
+                plugins:{
+                    legend:{display:flase}
+                },
+                scales:{
+                    y:{beginAtZero:true}
+                }
+            }
+        });
+    }
 }
 document.addEventListener("DOMContentLoaded",() =>{
     initTabSwitching();
