@@ -204,6 +204,9 @@ function populatedCountryDropdown(countriesList){
         const firstLabel = dashboardState.countries[0].countryName || dashboardState.countries[0].name
         setSelectedCountry(firstLabel,{syncUrl: false});
     }
+    if (typeof populateEventsCountryDropdown === "function") {
+    populateEventsCountryDropdown(dashboardState.countries);
+}
 }
 
 function initCountrySelection(){
