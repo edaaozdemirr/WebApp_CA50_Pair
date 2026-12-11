@@ -132,7 +132,7 @@ fetch('./data/countries.geojson')
 
                 try {
                     const response = await fetch(
-                        `http://localhost:3000/api/countries/${encodeURIComponent(countryName)}`
+                        `/api/countries/${encodeURIComponent(countryName)}`
                     );
 
                     if (!response.ok) {
@@ -233,7 +233,7 @@ async function updateHumanitarianPanel(countryName) {
 
     try {
         const response = await fetch(
-            `http://localhost:3000/api/countries/${encodeURIComponent(countryName)}`
+            `/api/countries/${encodeURIComponent(countryName)}`
         );
 
         if (!response.ok) {
