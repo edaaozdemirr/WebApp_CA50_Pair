@@ -196,6 +196,9 @@ function populatedCountryDropdown(countriesList){
         option.textContent = label
         selectEl.appendChild(option);
     });
+    if (typeof populateEventsCountryDropdown === "function") {
+        populateEventsCountryDropdown(dashboardState.countries);
+    }
 
     
 }

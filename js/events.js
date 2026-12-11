@@ -1,4 +1,4 @@
-// === EVENTS & RECORDS TAB (js/eventsTab.js) ===
+// === EVENTS & RECORDS TAB  ===
 let currentEventsList = [];
 
 function populateEventsCountryDropdown(countriesList = []) {

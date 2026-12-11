@@ -70,24 +70,27 @@ router.get("/country", async (req, res) => {
     const countryName = countryDoc?.countryName || countryDoc?.name || countryParam;
     const countryCode = countryDoc?.countryCode || countryDoc?.code || "";
 
-    // Filter for UCDP GED incidents & UNHCR humanitarian records
+    // Filter object for UCDP GED incidents & UNHCR humanitarian records
     const countryFilter = {
+      //MongoDB operator - A document is a match if any condition inside the array is true
       $or: [
+        //match the left to the right
         { country: countryName },
         { countryName },
         { ref_area_adm0_label: countryName },
+        //add ISO country codee checks (only if data avilable)
         ...(countryCode
           ? [
               { countryCode },
               { iso3: countryCode },
               { ref_area_adm0: countryCode }
             ]
-          : [])
+          : [])//empty array is countryCode is empty
       ]
-    };
+    };//important because the collections store data in different formats. This guarantee ever matching record is found
 
     // Filter for UCDP Armed Conflicts (matches territory_name or location)
-    const escapedName = escapeRegex(countryName);
+    const escapedName = escapeRegex(countryName); //special characters in country names --- treated as plain text
     const nameRegex = new RegExp(`(^|[,\\s(])${escapedName}($|[,\\s)])`, "i");
     const conflictFilter = {
       $or: [
@@ -109,16 +112,16 @@ router.get("/country", async (req, res) => {
         .catch(() => []),
       incidentsCol
         .find(countryFilter, {
-          projection: {
-            date_start: 1,
-            type_of_violence: 1,
-            region: 1
+          //The database only send the 3 fields needed not the whole fields of data.
+          projection: {date_start: 1, type_of_violence: 1, region: 1
           }
         })
         .toArray()
         .catch(() => []),
       humanitarianCol
         .find(countryFilter).sort({ time_period: -1 }).limit(1).toArray()
+        //each query has catch
+        // To ensure if a collection is missing the rest of the dashboard load regardless
         .catch(() => [])
     ]);
     const latestHumDoc = latestHumList[0] || null;
