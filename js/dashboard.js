@@ -18,49 +18,53 @@ const dashboardState ={
 // ---- DOM ELEMENTS ----
 function getTabButtons(){
     return Array.from(
+        //filters for elements the 'data-tab' attribute and the role is defined as 'tab'
         document.querySelectorAll('[role="tab"], .tab-btn, [data-tab]')
-        ).filter((el)=> el.dataset.tab);
+        //cannot match a button to a tab panel
+        ).filter((el)=> el.dataset.tab); //finds elements that look like tabs and filter
 }
+//finds the panel name for each of the tabs
 function getTabPanel(tabName){
     return(
-        document.getElementById(`panel-${tabName}`) || document.getElementById(`${tabName}-panel`)
+        document.getElementById(`${tabName}-panel`)
     );
 }
+//returns the dropdown element for selecting a country
 function getCountrySelect(){
     return document.getElementById("country-select");
 }
+//return the dropdown element for selecting a timeperiod of which the data is displayed
 function getPeriodSelect(){
     return document.getElementById("country-period-select");
 }
 
 //Function to display the KPI country dropdowns
 function getCountryKpiElements(){
+    //collects the references to the four KPI display cards 
     return{
         activeConflicts:
-            document.getElementById("kpi-active-conflicts")||
-            document.getElementById("acyive-conflicts-value"),
+            document.getElementById("kpi-active-conflicts"),
         recordedIncidents:
-            document.getElementById("kpi-recorded-incidents")||
-            document.getElementById("recorded-incidents-value"),
+            document.getElementById("kpi-recorded-incidents"),
         peopleDisplaced:
-            document.getElementById("kpi-people-displaced")||
-            document.getElementById("people-displaced-value"),
+            document.getElementById("kpi-people-displaced"),
         peopleInNeed:
-        document.getElementById("kpi-people-in-need")||
-        document.getElementById("people-in-need-value")
+        document.getElementById("kpi-people-in-need")
     };
 }
 // === TAB SWITCHING === 
 function setActiveTab(tabName, {syncUrl = true} = {}){
+    //validates the tab names in html 
     const validTabs = ["country", "global", "events"];
-    const targetTab = validTabs.includes(tabName) ? tabName: "country";
-    dashboardState.activeTab = targetTab;
+    const targetTab = validTabs.includes(tabName) ? tabName: "country"; //the default is set to country tab
+    dashboardState.activeTab = targetTab; 
 
     //updates the tab buttons
     getTabButtons().forEach((btn) => {
         const isSelected = btn.dataset.tab === targetTab;
-        btn.classList.toggle("active", isSelected);
-        btn.setAttribute("aria-selected", String(isSelected));
+        btn.classList.toggle("active", isSelected); //adds the active class to the chosen tab 
+        btn.setAttribute("aria-selected", String(isSelected)); //sets true on ative tabs
+        //useful for screen readers??
     });
 
     //showing the active panels and hidding the inactive ones
@@ -79,43 +83,37 @@ function setActiveTab(tabName, {syncUrl = true} = {}){
         })
     );
 }
+//each tab is attached with 'click' listeners 
 function initTabSwitching(){
     getTabButtons().forEach((btn) =>{
         btn.addEventListener("click", () =>{
-            setActiveTab(btn.dataset.tab);
+            setActiveTab(btn.dataset.tab); // calls when clicked
         });
     });
 
-    setActiveTab(dashboardState.activeTab, {syncUrl: false});
+    setActiveTab(dashboardState.activeTab, {syncUrl: false}); //initial tab is activate without syncing URL
 }
 
 // === SELECTING COUNTRIES AND SYNCING THE METADATA ===
 function renderCountryMetaData(countryObj){
+    //defines and takes the elements to update the country header (meta data of countries)
     const flagEl = document.getElementById("country-flag")
     const nameEl = document.getElementById("country-name")
     const regionEl = document.getElementById("country-region")
     const statusEl = document.getElementById("country-status")
 
     if(!countryObj){
-        if(flagEl) flagEl.textContent = "FLAG";
-        if(nameEl) nameEl.textContent = dashboardState.selectedCountry || "-";
+        //if no match is found for the variables resetted into placeholders
         if(regionEl) regionEl.textContent = "Region: -";
-        if(statusEl) statusEl.textContent = "Status: -";
         return;
     }
-    if(flagEl)flagEl.textContent = countryObj.flag || "FLAG";
-    if(nameEl)nameEl.textContent = countryObj.countryName || dashboardState.selectedCountry || "-";
     if(regionEl){
         regionEl.textContent = countryObj.region
         ? `Region: ${countryObj.region}`
         :"Region: -";
     }
-    if(statusEl){
-        statusEl.textContent = countryObj.conflictStatus
-        ? `Status: ${countryObj.conflictStatus}`
-        :"Status: -";
-    }
 }
+//updates the country selected from the dropdown
 function setSelectedCountry(countryValue, {syncUrl = true}={}){
     dashboardState.selectedCountry = countryValue || "";
 
@@ -123,28 +121,21 @@ function setSelectedCountry(countryValue, {syncUrl = true}={}){
     if(selectEl && selectEl.value !== dashboardState.selectedCountry){
         selectEl.value = dashboardState.selectedCountry;
     }
+    //find the matching country using the country name or the code
     const matchedCountry = dashboardState.countries.find((c) =>{
-            const cName = c.countryName;
+            const cName = c.countryName; //should match field names in database collection
             const cCode = c.countryCode
             return(
                 cName === dashboardState.selectedCountry ||
                 cCode === dashboardState.selectedCountry
             );
     });
-
+    //call the function to update themeta data of the selected country
     renderCountryMetaData(matchedCountry || null);
 
-    if(syncUrl){
-        const url = new URL(window.location.href);
-        if(dashboardState.selectedCountry){
-            url.searchParams.set("country", dashboardState.selectedCountry);
-        }else{
-            url.searchParams.delete("country");
-        }
-        window.history.replaceState({},"",url);
-    }
-
+    //boardcast that the selected country in the drpdown has changed
     document.dispatchEvent(
+        //listen to this and initDataSync() call fetchCountryIntelligence loads the new stats for  the new selection
         new CustomEvent("dashboard:countryChange",{
             detail:{
                 country:dashboardState.selectedCountry,
@@ -154,14 +145,15 @@ function setSelectedCountry(countryValue, {syncUrl = true}={}){
         })
     );
 }
+//update the time period of data displayed
 function setReportingPeriod(periodValue){
-    dashboardState.reportingPeriod = periodValue || "12m";
+    dashboardState.reportingPeriod = periodValue || "3m"; //default is set to th epast 3 months
 
     const periodEl = getPeriodSelect();
     if(periodEl && periodEl.value !== dashboardState.reportingPeriod){
         periodEl.value = dashboardState.reportingPeriod;
     }
-
+     //any listener hears changing of the period and refreshes the dashboard to suite the new data.
     document.dispatchEvent(
         new CustomEvent("dashboard:periodChange",{
             detail:{
@@ -176,6 +168,7 @@ function setReportingPeriod(periodValue){
 // Funtion to populate country dropdown by fetching from MongoDB 
 //Also add the functionality that any country passed from page 1 is preserved.
 
+//important to get countries from database
 function populatedCountryDropdown(countriesList){
     dashboardState.countries = Array.isArray(countriesList)? countriesList:[];
     const selectEl = getCountrySelect();
@@ -183,32 +176,33 @@ function populatedCountryDropdown(countriesList){
 
     selectEl.innerHTML = "";
 
+    //creates a new <option> HTML element in memory
     const placeholder = document.createElement("option");
+    //initialized as an epty string
     placeholder.value = "";
+    //placeholder if data from collection is not read
     placeholder.textContent = "Select a country";
-    selectEl.appendChild(placeholder);
 
+    //adds the <option> placeholder into the <select> dropdown
+    selectEl.appendChild(placeholder);
+    //clears and repopulate the country dropdown
+
+    //loop thru every country object in dashboardState.countries 
     dashboardState.countries.forEach((country) =>{
-        const label = country.countryName || country.name;
+        const label = country.countryName
         if(!label) return
         const option = document.createElement("option");
         option.value = label
         option.textContent = label
         selectEl.appendChild(option);
     });
-
-    //if the country is pre selected in page 1 globe keep it selected
-    if(dashboardState.selectedCountry){
-        setSelectedCountry(dashboardState.selectedCountry, {syncUrl:false});
-    }else if (dashboardState.countries.length > 0){
-        const firstLabel = dashboardState.countries[0].countryName || dashboardState.countries[0].name
-        setSelectedCountry(firstLabel,{syncUrl: false});
-    }
     if (typeof populateEventsCountryDropdown === "function") {
-    populateEventsCountryDropdown(dashboardState.countries);
-}
-}
+        populateEventsCountryDropdown(dashboardState.countries);
+    }
 
+    
+}
+//reads the initial parameters on load and sets the layout (tabs, dropdown)
 function initCountrySelection(){
     const params = new URLSearchParams(window.location.search);
     const countryFromUrl = params.get("country");
@@ -227,6 +221,8 @@ function initCountrySelection(){
     if (tabFromUrl) {
         setActiveTab(tabFromUrl, { syncUrl: false });
     }
+    //doesn't switch countries or time period without this
+    //change lsteners attached to both the drpdowns
     const selectEl = getCountrySelect();
     if(selectEl){
         selectEl.addEventListener("change",(event) => {
@@ -242,10 +238,11 @@ function initCountrySelection(){
 }    
 // Fecthing dropdown countries and KPIs from MongoDB
 function formatKpiNumber(value){
-    const num = Number(value);
-    return Number.isFinite(num) ? num.toLocaleString(): "-";
+    const num = Number(value); //vale is converted to a number
+    return Number.isFinite(num) ? num.toLocaleString(): "-"; //return a blank if t is finite number 
 
 }
+//the repective DOM elements (my kpi cards) get formatted number information
 function renderCountryKpis(kpis = {}){
     const els = getCountryKpiElements();
     if(els.activeConflicts){
@@ -262,20 +259,25 @@ function renderCountryKpis(kpis = {}){
         els.peopleInNeed.textContent = formatKpiNumber(kpis.peopleInNeed);
     }
 }
+//calls the api and countries data
 async function fetchCountriesList(){
     try{
+        //calls the api fetch
+        //send a http request to the backend server
+        //wait for the respone headers (res)
         const res = await fetch("/api/countries");
         if(!res.ok){
             throw new Error(`HTTP ${res.status} loading /api/countries`);
         }
-        const data = await res.json();
-        populatedCountryDropdown(data);
-    }catch(err){
+        const data = await res.json(); //parse it as a json
+        populatedCountryDropdown(data); //the formatted data is passed on to the function
+    }catch(err){ //run without data
         console.error("Failed to fetch countries:", err);
-        populatedCountryDropdown([]);
+        populatedCountryDropdown([]); //if there are errors passes empty [] so the initialisation is still done safely.
     }
 }
 async function fetchCountryIntelligence(country, period) {
+    //if a country is nt selected the cards are resseted into '-' and both charts are empty
     if (!country) {
         renderCountryKpis({
             activeConflicts: "-",
@@ -286,26 +288,29 @@ async function fetchCountryIntelligence(country, period) {
         renderCountryCharts([], []);
         return;
     }
-
+    //error handling so network or parsing errors don't make the app crash
     try {
         const params = new URLSearchParams({
-            country,
-            period: period || dashboardState.reportingPeriod || "12m"
+            country, //set defaults and falling backs
+            period: period || dashboardState.reportingPeriod || "3m"
         });
+        
+        //sets the GET request to the routes and wait 
         const res = await fetch(`/api/analytics/country?${params.toString()}`);
-        if (!res.ok) {
+        if (!res.ok) { //check whether http code is in the succes range (200-299)
             throw new Error(`HTTP ${res.status} loading /api/analytics/country`);
-        }
-        const payload = await res.json();
+        }//404 or 500 throws an error
+        const payload = await res.json(); //The JSON response is turned into a JS object (payload)
 
         if (payload.country) {
-            renderCountryMetaData(payload.country);
+            renderCountryMetaData(payload.country); //Updates the country region if API returns a country
         }
-        renderCountryKpis(payload.kpis || {});
-        renderCountryCharts(payload.monthlyTrend || [], payload.categories || []);
+        renderCountryKpis(payload.kpis || {}); //update the cards which gives the overview
+        renderCountryCharts(payload.monthlyTrend || [], payload.categories || []); //redraws the line and bar charts (default to empty arrays [] for error handling)
     } catch (err) {
+        //log the error into console for debugging
         console.error("Failed to fetch country analytics", err);
-        renderCountryCharts([], []);
+        renderCountryCharts([], []); //the charts are reset so any misleading data isn't displayed
     }
 }
 function initDataSync(){

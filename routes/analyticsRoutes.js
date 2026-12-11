@@ -1,29 +1,38 @@
+//express routes - The backend engine tat connects the conflct, incdent 
+//and humanitarian data from the MongoDB to the dashboard
 const express = require("express");
 const mongoose = require("mongoose");
 const router = express.Router();
 
+//retrive a MongoDB collection safely
 function getCollection(name) {
   return mongoose.models[name]
     ? mongoose.models[name].collection
-    : mongoose.connection.db.collection(name);
+    : mongoose.connection.db.collection(name); //fallback to the native driver
 }
 
+//fix country names so special characters such as - /[.*+?^${}()|[\]\\]/ do not break the query
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+//The databae contain UCDP event codes
+//They are mapped into labels for the violence type chart
 const UCDP_VIOLENCE_LABELS = {
   1: "State-based conflict",
   2: "Non-state conflict",
   3: "One-sided violence"
 };
 
+//function to calculate the start date 
 function getPeriodCutoff(latestDateStr, period) {
+  //anchor to the most recent recorded incident
+  //so the data still remain meaningful and not empty charts
   if (!latestDateStr || period === "all") return null;
 
   const anchor = new Date(latestDateStr);
   if (Number.isNaN(anchor.getTime())) return null;
-
+  //define the drpdown cutoffs
   const monthsBack =
     period === "3m" ? 3 :
     period === "6m" ? 6 :
@@ -37,18 +46,20 @@ function getPeriodCutoff(latestDateStr, period) {
   return cutoff;
 }
 
-// GET /api/analytics/country?country=Sudan&period=12m
+// GET /api/analytics
 router.get("/country", async (req, res) => {
   try {
     const countryParam = (req.query.country || "").trim();
     const period = (req.query.period || "12m").trim();
 
+    //reject any missing or blank country parameter with a 400 request
     if (!countryParam) {
       return res.status(400).json({ error: "country query parameter is required" });
     }
 
     // 1. Look up the country document
     const countryDoc = await getCollection("countries").findOne({
+      //build a unified query for every collection countryNames to match
       $or: [
         { countryName: countryParam },
         { countryCode: countryParam },
@@ -59,24 +70,27 @@ router.get("/country", async (req, res) => {
     const countryName = countryDoc?.countryName || countryDoc?.name || countryParam;
     const countryCode = countryDoc?.countryCode || countryDoc?.code || "";
 
-    // Filter for UCDP GED incidents & UNHCR humanitarian records
+    // Filter object for UCDP GED incidents & UNHCR humanitarian records
     const countryFilter = {
+      //MongoDB operator - A document is a match if any condition inside the array is true
       $or: [
+        //match the left to the right
         { country: countryName },
         { countryName },
         { ref_area_adm0_label: countryName },
+        //add ISO country codee checks (only if data avilable)
         ...(countryCode
           ? [
               { countryCode },
               { iso3: countryCode },
               { ref_area_adm0: countryCode }
             ]
-          : [])
+          : [])//empty array is countryCode is empty
       ]
-    };
+    };//important because the collections store data in different formats. This guarantee ever matching record is found
 
     // Filter for UCDP Armed Conflicts (matches territory_name or location)
-    const escapedName = escapeRegex(countryName);
+    const escapedName = escapeRegex(countryName); //special characters in country names --- treated as plain text
     const nameRegex = new RegExp(`(^|[,\\s(])${escapedName}($|[,\\s)])`, "i");
     const conflictFilter = {
       $or: [
@@ -89,7 +103,8 @@ router.get("/country", async (req, res) => {
     const incidentsCol = getCollection("incidents");
     const humanitarianCol = getCollection("humanitarianIndicators");
 
-    // 2. Query conflicts, incidents (projected fields only for speed), and latest humanitarian period
+    // RUn all 3 MongoDB queries simultaneously with 'promise.all' 
+    //reduce reponse time.
     const [conflictDocs, allIncidents, latestHumList] = await Promise.all([
       conflictsCol
         .find(conflictFilter, { projection: { conflict_id: 1 } })
@@ -97,16 +112,16 @@ router.get("/country", async (req, res) => {
         .catch(() => []),
       incidentsCol
         .find(countryFilter, {
-          projection: {
-            date_start: 1,
-            type_of_violence: 1,
-            region: 1
+          //The database only send the 3 fields needed not the whole fields of data.
+          projection: {date_start: 1, type_of_violence: 1, region: 1
           }
         })
         .toArray()
         .catch(() => []),
       humanitarianCol
         .find(countryFilter).sort({ time_period: -1 }).limit(1).toArray()
+        //each query has catch
+        // To ensure if a collection is missing the rest of the dashboard load regardless
         .catch(() => [])
     ]);
     const latestHumDoc = latestHumList[0] || null;

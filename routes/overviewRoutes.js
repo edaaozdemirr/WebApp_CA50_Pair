@@ -18,9 +18,6 @@ router.get("/", async (req, res) => {
     const [
       uniqueConflictIds,
       incidentSummary,
-      regionRows,
-      topCountryRows,
-      monthlyRows,
       latestHumPeriodDoc
     ] = await Promise.all([
       conflictsCol.distinct("conflict_id").catch(() => []),
@@ -34,51 +31,6 @@ router.get("/", async (req, res) => {
               affectedCountries: { $addToSet: "$country" }
             }
           }
-        ])
-        .toArray()
-        .catch(() => []),
-      incidentsCol
-        .aggregate([
-          { $match: { region: { $nin: [null, ""] } } },
-          {
-            $group: {
-              _id: "$region",
-              incidents: { $sum: 1 },
-              fatalities: { $sum: { $ifNull: ["$best", 0] } }
-            }
-          },
-          { $sort: { incidents: -1 } }
-        ])
-        .toArray()
-        .catch(() => []),
-      incidentsCol
-        .aggregate([
-          { $match: { country: { $nin: [null, ""] } } },
-          {
-            $group: {
-              _id: "$country",
-              region: { $first: "$region" },
-              incidents: { $sum: 1 },
-              fatalities: { $sum: { $ifNull: ["$best", 0] } }
-            }
-          },
-          { $sort: { incidents: -1 } },
-          { $limit: 10 }
-        ])
-        .toArray()
-        .catch(() => []),
-      incidentsCol
-        .aggregate([
-          { $match: { date_start: { $regex: /^\d{4}-\d{2}/ } } },
-          {
-            $group: {
-              _id: { $substrBytes: ["$date_start", 0, 7] },
-              count: { $sum: 1 }
-            }
-          },
-          { $sort: { _id: -1 } },
-          { $limit: 24 },
-          { $sort: { _id: 1 } }
         ])
         .toArray()
         .catch(() => []),
@@ -138,19 +90,7 @@ router.get("/", async (req, res) => {
         peopleDisplaced: globalDisplaced,
         peopleInNeed: globalPeopleInNeed
       },
-      asOf: latestPeriod,
-      monthlyTrend: monthlyRows.map((r) => ({ month: r._id, count: r.count })),
-      byRegion: regionRows.map((r) => ({
-        region: r._id,
-        incidents: r.incidents,
-        fatalities: r.fatalities
-      })),
-      topCountries: topCountryRows.map((r) => ({
-        country: r._id,
-        region: r.region || "-",
-        incidents: r.incidents,
-        fatalities: r.fatalities
-      }))
+      asOf: latestPeriod
     });
   } catch (err) {
     console.error("Error fetching global analytics:", err);
