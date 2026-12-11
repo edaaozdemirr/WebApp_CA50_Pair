@@ -26,7 +26,6 @@ const CATEGORY_TO_UCDP_CODES = {
   "Violence against civilians": [3]
 };
 
-// GET /api/incidents?q=&region=&country=&category=&from=&to=
 router.get("/", async (req, res) => {
   try {
     const q = (req.query.q || "").trim();
@@ -76,13 +75,10 @@ router.get("/", async (req, res) => {
     }
 
     const filter = conditions.length > 0 ? { $and: conditions } : {};
-    const incidentsCol = getCollection("incidents");
 
-    const docs = await incidentsCol
+    const docs = await getCollection("incidents")
       .find(filter, {
         projection: {
-          id: 1,
-          relid: 1,
           date_start: 1,
           country: 1,
           region: 1,
@@ -92,11 +88,8 @@ router.get("/", async (req, res) => {
           type_of_violence: 1,
           conflict_name: 1,
           dyad_name: 1,
-          side_a: 1,
-          side_b: 1,
           source_article: 1,
           best: 1,
-          deaths_civilians: 1,
           latitude: 1,
           longitude: 1
         }
@@ -128,8 +121,6 @@ router.get("/", async (req, res) => {
         "No description available.";
 
       return {
-        id: String(doc._id),
-        relid: doc.relid || "",
         date: formattedDate,
         country: doc.country || "-",
         region: doc.region || "-",
@@ -137,7 +128,6 @@ router.get("/", async (req, res) => {
         eventType,
         description,
         fatalities: Number(doc.best ?? 0),
-        civilianDeaths: Number(doc.deaths_civilians ?? 0),
         source: doc.conflict_name || doc.dyad_name || "UCDP GED",
         dyadName: doc.dyad_name || "",
         coordinates:

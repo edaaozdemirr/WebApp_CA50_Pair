@@ -57,13 +57,16 @@ router.get("/country", async (req, res) => {
       return res.status(400).json({ error: "country query parameter is required" });
     }
 
+    const escapedParam = escapeRegex(countryParam);
+    const paramRegex = new RegExp(`^${escapedParam}$`, "i");
+
     // 1. Look up the country document
     const countryDoc = await getCollection("countries").findOne({
       //build a unified query for every collection countryNames to match
       $or: [
-        { countryName: countryParam },
-        { countryCode: countryParam },
-        { name: countryParam }
+        { countryName: paramRegex },
+        { countryCode: paramRegex },
+        { name: paramRegex }
       ]
     });
 
@@ -113,13 +116,17 @@ router.get("/country", async (req, res) => {
       incidentsCol
         .find(countryFilter, {
           //The database only send the 3 fields needed not the whole fields of data.
-          projection: {date_start: 1, type_of_violence: 1, region: 1
-          }
+          projection: { date_start: 1, type_of_violence: 1, region: 1 }
         })
         .toArray()
         .catch(() => []),
       humanitarianCol
-        .find(countryFilter).sort({ time_period: -1 }).limit(1).toArray()
+        .find(countryFilter, {
+          projection: { time_period: 1, ref_area_region_unhcr_label: 1 }
+        })
+        .sort({ time_period: -1 })
+        .limit(1)
+        .toArray()
         //each query has catch
         // To ensure if a collection is missing the rest of the dashboard load regardless
         .catch(() => [])
@@ -134,12 +141,15 @@ router.get("/country", async (req, res) => {
 
     // 3. Apply reporting period window anchored to the country's latest incident date
     let latestIncidentDate = "";
+    let latestIncidentMs = -Infinity;
     let regionFromInc = "";
 
     for (const inc of allIncidents) {
       if (!regionFromInc && inc.region) regionFromInc = inc.region;
       const d = String(inc.date_start || "");
-      if (d && d > latestIncidentDate) {
+      const parsedMs = d ? new Date(d).getTime() : NaN;
+      if (d && Number.isFinite(parsedMs) && parsedMs > latestIncidentMs) {
+        latestIncidentMs = parsedMs;
         latestIncidentDate = d;
       }
     }
@@ -227,13 +237,7 @@ router.get("/country", async (req, res) => {
         peopleInNeed
       },
       monthlyTrend,
-      categories,
-      humanitarian: {
-        internallyDisplaced,
-        refugees,
-        peopleInNeed,
-        asOf: latestHumDoc?.time_period || null
-      }
+      categories
     });
   } catch (err) {
     console.error("Error fetching country analytics:", err);
