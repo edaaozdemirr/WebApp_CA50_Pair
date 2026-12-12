@@ -6,11 +6,11 @@
     --text-primary:#2179bc;
     --text-secondary:#52606d;
     --text-muted:#7b8794;
-    --border-color:#c69e2f;
+    --border-color:#ffc857;
     --accent-primary:#f5b942;
     --accent-primary-hover:#e5a62b;
-    --accent-secondary:#1e4d5c;
-    --accent-secondary-hover:#153945;
+    --accent-secondary: #119da4;
+    --accent-secondary-hover:#19647e;
     --shadow-card:0 1px 3px rgba(24, 32, 38, 0.06), 0 1px 2px rgba(24, 32, 38, 0.04);
     --font-sans:system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }

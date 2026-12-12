@@ -1,5 +1,13 @@
 /* === SHARED RESOURCES OF THE DASHBOARD ===*/
 
+//Resources : 
+//charts: https://stackoverflow.com/questions/32092676/using-chart-js-inside-node-js
+//        https://www.chartjs.org/docs/latest/getting-started/using-from-node-js.html
+//Tabs: https://www.w3schools.com/howto/howto_js_tabs.asp
+//Connections: https://www.mongodb.com/company/blog/technical/quick-start-nodejs-mongodb-how-to-get-connected-to-your-database
+//Filterng: https://www.geeksforgeeks.org/javascript/how-to-implement-a-filter-for-objects-in-javascript/ 
+//          https://www.w3schools.com/howto/howto_js_filter_elements.asp
+
 const dashboardState ={
     activeTab:"country",
     selectedCountry:"",
